@@ -30,3 +30,25 @@
 @media (max-width:760px) {.metrics {grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media (max-width:420px) {.metrics {grid-template-columns:1fr;}}
 @media (max-width:600px) {.updated {margin-left:0; width:100%;} .chartRow {grid-template-columns:6rem minmax(0,1fr) 2rem; gap:.5rem;}}
+
+.qaStatusButton {background:none;border:0;padding:0;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;}
+.qaStatusButton:focus-visible,.qaClose:focus-visible {outline:2px solid var(--ifm-color-primary);outline-offset:4px;}
+.qaDialog {width:min(850px,calc(100% - 2rem));max-height:calc(100dvh - 2rem);padding:0;border:1px solid var(--portfolio-border);border-radius:12px;background:var(--ifm-background-color);color:var(--ifm-font-color-base);box-shadow:0 20px 70px #0005;}
+.qaDialog::backdrop {background:rgba(10,16,24,.65);}
+.qaDialogInner {display:flex;flex-direction:column;max-height:calc(100dvh - 2rem);}
+.qaDialogHeader,.qaDialogFooter {display:flex;align-items:center;gap:.75rem;padding:1rem 1.25rem;flex-shrink:0;}
+.qaDialogHeader {justify-content:space-between;border-bottom:1px solid var(--portfolio-border);}
+.qaDialogHeader h2 {font-size:1.35rem;margin:.25rem 0 0;}
+.qaClose {border:0;background:none;color:inherit;font-size:1.85rem;line-height:1;cursor:pointer;padding:.3rem .6rem;}
+.qaDialogBody {overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:1rem 1.25rem;}
+.qaDialogBody h3 {font-size:1.05rem;margin:1rem 0 .6rem;}
+.qaSummary {display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin-bottom:1rem;}
+.qaSummary button {margin-left:auto;}
+.qaReport {margin:.65rem 0;border:1px solid var(--portfolio-border);border-radius:6px;}
+.qaReport summary {cursor:pointer;font-weight:600;padding:.75rem;}
+.qaReport pre {margin:.25rem .75rem .75rem;padding:.85rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.84rem;line-height:1.55;}
+.qaDialogFooter {flex-wrap:wrap;justify-content:flex-end;border-top:1px solid var(--portfolio-border);}
+.qaDialogFooter p {flex:1 1 100%;margin:0;}
+.qaConfirm {flex:1 1 100%;display:flex;align-items:center;gap:.5rem;}
+.qaSession {display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-bottom:1rem;font-size:.9rem;}
+@media(max-width:600px) {.qaDialog {width:calc(100% - 1rem);max-height:calc(100dvh - 1rem);} .qaDialogInner {max-height:calc(100dvh - 1rem);} .qaDialogFooter,.qaDialogHeader,.qaDialogBody {padding:.8rem;} .qaDialogFooter .button {flex:1 1 auto;}}
