@@ -18,7 +18,7 @@ Selected examples of customer-facing software documentation and documentation op
     <a className="button button--primary" href="https://jeffstallard.github.io/Doc-Engineering/?kind=portfolio" target="_blank" rel="noopener noreferrer">Launch application →</a>
     <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Doc-Engineering" target="_blank" rel="noopener noreferrer">View the source repository</a>
     <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Doc-Engineering/blob/main/Documentation/Pipeline.md" target="_blank" rel="noopener noreferrer">View Publishing Pipeline</a>
-    <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Doc-Engineering/blob/main/Documentation/Info%20Flow.png" target="_blank" rel="noopener noreferrer">View Information Flow</a>
+    <a className="button button--outline button--primary" href="https://raw.githubusercontent.com/JeffStallard/Doc-Engineering/main/Documentation/Info%20Flow.png" target="_blank" rel="noopener noreferrer">View Information Flow</a>
   </div>
 </div>
 
