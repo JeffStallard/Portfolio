@@ -12,12 +12,13 @@ Selected examples of customer-facing software documentation and documentation op
 <div className="sample-feature">
   <p className="sample-eyebrow">FEATURED PROJECT</p>
   <h3>Documentation Engineering Workbench</h3>
-  <p>A working docs-as-code project demonstrating metadata, repository search, document previews, automated QA, and independent publishing. Planned enhancements include single sourcing and documentation reporting dashboards.</p>
+  <p>A working docs-as-code project demonstrating metadata, repository search, document previews, automated QA, and independent publishing. The reporting dashboard presents cross-repository metrics collected by Doc-Engineering. Planned enhancements include single sourcing.</p>
   <div className="sample-tags"><span>Information Architecture</span><span>Git</span><span>CI/CD</span><span>REST API</span></div>
   <div className="portfolio-actions">
     <a className="button button--primary" href="https://jeffstallard.github.io/Doc-Engineering/?kind=portfolio" target="_blank" rel="noopener noreferrer">Launch application →</a>
     <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Doc-Engineering" target="_blank" rel="noopener noreferrer">View the source repository</a>
     <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Doc-Engineering/blob/main/Documentation/Pipeline.md" target="_blank" rel="noopener noreferrer">View Publishing Pipeline</a>
+    <a className="button button--outline button--primary" href="/Portfolio/dashboards/">View Reporting Dashboard</a>
     <a className="button button--outline button--primary" href="https://raw.githubusercontent.com/JeffStallard/Doc-Engineering/main/Documentation/Info%20Flow.png" target="_blank" rel="noopener noreferrer">View Information Flow</a>
   </div>
 </div>
