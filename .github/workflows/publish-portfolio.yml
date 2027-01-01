@@ -1,0 +1,68 @@
+name: Build and publish portfolio
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        working-directory: portfolio-site
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - name: Build Docusaurus
+        working-directory: portfolio-site
+        run: npm run build
+      - name: Assemble portfolio website and assets
+        run: |
+          mkdir -p _site
+          cp -a portfolio-site/build/. _site/
+          cp -a portfolio-site/src/Portfolio _site/samples
+          cp -a portfolio-site/src/resume _site/resume
+          touch _site/.nojekyll
+          if ! command -v pdftoppm >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+          for pdf in _site/samples/*.pdf _site/samples/certs/*.pdf; do
+            pdftoppm -f 1 -l 1 -singlefile -scale-to 640 -png "$pdf" "${pdf%.pdf}"
+            test -s "${pdf%.pdf}.png"
+          done
+          test -f _site/index.html
+          for page in about portfolio blog; do
+            test -f "_site/$page/index.html"
+          done
+          test -f "_site/resume/Jeffrey M Stallard Resume.pdf"
+      - name: Generate site maps
+        run: python3 scripts/generate-sitemaps.py _site
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: _site
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
