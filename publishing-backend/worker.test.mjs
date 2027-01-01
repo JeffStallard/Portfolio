@@ -12,7 +12,7 @@ const request=(path,body,session,site=origin)=>new Request(backend+path,{method:
 function environment() {
   const db=new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
-  return {BACKEND_ORIGIN:backend,SESSION_KEY:sessionKey,DB:{prepare(sql){return {bind(...values){
+  return {BACKEND_ORIGIN:backend,SESSION_KEY:sessionKey,GITHUB_CLIENT_ID:'test-client',GITHUB_CLIENT_SECRET:'test-secret',PREVIEW_PROJECT:'test-preview',DB:{prepare(sql){return {first:async()=>db.prepare(sql).get()||null,bind(...values){
     const stmt=db.prepare(sql);return {first:async()=>stmt.get(...values)||null,run:async()=>stmt.run(...values)};
   }};}},db};
 }
@@ -104,4 +104,41 @@ test('blocked and stale merge plans cannot reach the GitHub merge API', async t=
   });
   const r=await worker.fetch(request('/publishing/merge',{confirmed:true,plan:[{repo:'Portfolio',number:17,head:hash,base}]},s),env);
   assert.equal(r.status,409);assert.equal(merges,0);
+});
+
+test('health checks verify the configuration, encryption key and database',async()=>{
+  const env=environment();
+  const req=new Request(backend+'/health');
+  assert.equal((await worker.fetch(req,env)).status,200);
+  assert.equal((await worker.fetch(req,{...env,SESSION_KEY:'invalid'})).status,503);
+  assert.equal((await worker.fetch(req,{...env,GITHUB_CLIENT_SECRET:''})).status,503);
+});
+test('OAuth verifies owner and creates a single-use exchange without storing plaintext',async t=>{
+  const env=environment();
+  const start=await worker.fetch(new Request(backend+'/login'),env);
+  assert.equal(start.status,302);
+  const authorize=new URL(start.headers.get('location'));
+  const state=authorize.searchParams.get('state');
+  assert.ok(state);
+  const cookie=start.headers.get('set-cookie').split(';')[0];
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    if(url==='https://github.com/login/oauth/access_token'){
+      assert.equal(init.method,'POST');
+      assert.equal(init.body.get('client_id'),'test-client');
+      assert.equal(init.body.get('code_verifier').length,43);
+      return Response.json({access_token:'mock-user-token',expires_in:3600});
+    }
+    if(url==='https://api.github.com/user')return Response.json({id:121772336,login:'JeffStallard'});
+    throw Error('Unexpected route');
+  });
+  const callback=await worker.fetch(new Request(backend+'/oauth/callback?state='+state+'&code=mock-code',{headers:{cookie}}),env);
+  assert.equal(callback.status,302);
+  const marker=new URLSearchParams(new URL(callback.headers.get('location')).hash.slice(1)).get('pub-code');
+  assert.equal(marker.length,43);
+  assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM oauth_states').get().n,0);
+  const record=env.db.prepare('SELECT token, kind FROM sessions').get();
+  assert.equal(record.kind,'exchange');assert.ok(!record.token.includes('mock-user-token'));
+  const exchange=await worker.fetch(request('/session/exchange',{code:marker}),env);
+  assert.equal(exchange.status,200);
+  assert.equal((await worker.fetch(request('/session/exchange',{code:marker}),env)).status,401);
 });

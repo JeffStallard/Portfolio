@@ -53,7 +53,7 @@ async function github(path, token, init={}) {
   const result = await fetch('https://api.github.com'+path,{
     ...init,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',
       Authorization:'Bearer '+token,'User-Agent':'Portfolio-Publishing','Content-Type':'application/json'}});
-  if (!result.ok) {const error=new Error('GitHub API rejected the operation (HTTP '+result.status+').');error.status=result.status;throw error;}
+  if (!result.ok) {const error=Object.assign(new Error('GitHub API rejected the operation (HTTP '+result.status+').'),{status:result.status});throw error;}
   return result.json();
 }
 async function login(request, env, url) {
@@ -75,6 +75,7 @@ async function callback(request, env, url) {
   const stored=await env.DB.prepare('DELETE FROM oauth_states WHERE hash = ? AND expires > ? RETURNING verifier, repo')
     .bind(await hash(state),Date.now()).first();
   if (!stored) return redirect(returnTo('', 'pub-error','sign-in'),clearCookie());
+  let failure='exchange';
   try {
     const result=await fetch('https://github.com/login/oauth/access_token',{method:'POST',headers:{
       Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
@@ -83,14 +84,18 @@ async function callback(request, env, url) {
     if (!result.ok) throw new Error('OAuth exchange rejected');
     const token=await result.json();
     if (typeof token.access_token !== 'string' || token.error) throw new Error('No access token');
+    failure='identity';
     const user=await github('/user',token.access_token);
     if (user.id !== OWNER_ID || user.login.toLowerCase() !== OWNER.toLowerCase()) throw new Error('Not owner');
+    failure='session-key';
+    const encrypted=await encrypt(token.access_token,env);
+    failure='session-storage';
     const oneTime=random();
     const expires=Date.now()+Math.min(30*minute,(Number(token.expires_in)||1800)*1000);
     await env.DB.prepare('INSERT INTO sessions (hash, token, expires, kind, redeem_by) VALUES (?, ?, ?, ?, ?)')
-      .bind(await hash(oneTime),await encrypt(token.access_token,env),expires,'exchange',Date.now()+minute).run();
+      .bind(await hash(oneTime),encrypted,expires,'exchange',Date.now()+minute).run();
     return redirect(returnTo(stored.repo,'pub-code',oneTime),clearCookie());
-  } catch {return redirect(returnTo(stored.repo,'pub-error','sign-in'),clearCookie());}
+  } catch {return redirect(returnTo(stored.repo,'pub-error','sign-in-'+failure),clearCookie());}
 }
 async function exchange(request, env) {
   const {code}=await body(request);
@@ -246,7 +251,14 @@ async function mergeSelected(token,env,request) {
 export default {async fetch(request,env){
   const url=new URL(request.url);
   if(url.origin!==env.BACKEND_ORIGIN)return response({error:'Invalid service origin.'},403);
-  if(request.method==='GET'&&url.pathname==='/health')return response({status:'ok'});
+  if(request.method==='GET'&&url.pathname==='/health'){
+    try {
+      if(!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.PREVIEW_PROJECT) throw new Error('Missing configuration');
+      await aes(env);
+      await env.DB.prepare('SELECT 1').first();
+      return response({status:'ok'});
+    } catch {return response({status:'unavailable'},503);}
+  }
   if(request.method==='GET'&&url.pathname==='/login'){
     try{return await login(request,env,url);}catch{return response({error:'Sign-in temporarily unavailable.'},502);}
   }

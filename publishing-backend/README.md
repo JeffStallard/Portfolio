@@ -9,11 +9,16 @@ This service is independent of the QA review service. Its GitHub App must be pri
 3. Set the Worker variables `BACKEND_ORIGIN`, `GITHUB_CLIENT_ID` and, when previews are enabled, `PREVIEW_PROJECT`. Create encrypted secrets `GITHUB_CLIENT_SECRET` and `SESSION_KEY` (32 random bytes base64url-encoded). Disable invocation logs/traces to avoid retaining OAuth codes. Deploy `worker.mjs` separately from the Docusaurus site.
 4. After checking the Worker health endpoint and verifying OAuth, configure `portfolio-site/src/components/publishingConfig.js` with its public origin through a protected pull request. Never store secrets in the repo.
 
+## Deployed configuration
+
+The dedicated private GitHub App is **Stallard Portfolio Publishing**, installed on the four documentation repositories only. The Worker is `portfolio-publishing` at `https://portfolio-publishing.jmstallard.workers.dev`, with the D1 database `portfolio-publishing-sessions` bound as `DB`. The callback is registered at `/oauth/callback`. The app's OAuth client secret and session encryption key are encrypted Worker secrets; invocation logs and traces are disabled. The preview project is `stallard-portfolio-preview`. No app bypass or branch protection changes were made.
+
 ## Operator flow
 
 - Create all PRs compares current content and main and opens missing content-to-main pull requests. No-change rows and existing PRs are skipped. A fresh plan is shown first.
 - Merge eligible PRs only considers owner repository content-to-main PRs; it requires current-base QA/build success where workflows exist, a fresh explicit confirmation with exact head and base SHAs, and GitHub mergeability. GitHub branch-protection enforcement remains authoritative. The reusable Documentation-Pipeline repository has no independent PR QA workflow: review the changes manually.
 - Shared pipeline changes block project merges; project merges block Portfolio until their current main-branch production workflows succeed. Re-run or update stale PRs as needed. A merge may trigger asynchronous deployments, so refresh before the next batch. Batches are not atomic across repositories; individual results are reported, and GitHub rejects unsafe merges. Reusable shared workflows are pinned to commit SHAs: merging Documentation-Pipeline does not by itself upgrade the callers' pins.
+- **Review test site** opens the successful Portfolio PR preview. **Approve & Deploy to Live** selects only the eligible Portfolio PR, then requires a separate confirmation of its exact reviewed head and base. It does not directly deploy: merging triggers the normal protected GitHub Pages workflow.
 - Status values and links are read live with the authenticated token. Advisory QA findings can remain even when a workflow passes. Do not authorize a merge until reviewing relevant findings and the preview.
 
 ## Portfolio PR preview

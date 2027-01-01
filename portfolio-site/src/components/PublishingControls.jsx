@@ -36,9 +36,9 @@ export default function PublishingControls(){
       setSession(data.session);return refresh(data.session);
     }).catch(e=>{setBusy(false);setError(e.message);});
   },[]);
-  function prepare(next){
+  function prepare(next,onlyRepo){
     setConfirm(false);setResults([]);setError('');setMode(next);
-    setPlan(next==='merge'?planFor(rows):rows.filter(r=>r.changed&&!r.pr).map(r=>({repo:r.repo,head:r.head,base:r.main})));
+    setPlan(next==='merge'?planFor(rows).filter(p=>!onlyRepo||p.repo===onlyRepo):rows.filter(r=>r.changed&&!r.pr).map(r=>({repo:r.repo,head:r.head,base:r.main})));
   }
   async function run(){
     if(!confirm||!mode||!session)return;
@@ -65,7 +65,7 @@ export default function PublishingControls(){
             <th scope="row"><a href={'https://github.com/JeffStallard/'+r.repo}>{r.repo}</a></th>
             <td>{r.pr?<a href={r.pr.url} target="_blank" rel="noopener noreferrer">#{r.pr.number}</a>:r.changed?'Changes pending':'No changes'}</td>
             <td><Run run={r.qa}/></td><td><Run run={r.build}/></td>
-            <td>{r.preview&&statusText(r.preview)==='success'?<a href={r.preview.url} target="_blank" rel="noopener noreferrer">Open preview</a>:statusText(r.preview)}</td>
+            <td>{r.preview&&statusText(r.preview)==='success'?<a href={r.preview.url} target="_blank" rel="noopener noreferrer">Review test site</a>:statusText(r.preview)}</td>
             <td><Run run={r.production}/></td>
             <td className={r.eligible?styles.good:r.blocked?styles.neutral:undefined}>{r.eligible?'Eligible':r.blocked||'—'}</td>
           </tr>)}</tbody>
@@ -74,6 +74,7 @@ export default function PublishingControls(){
       <div className={styles.publishActions}>
         <button className="button button--primary" disabled={busy||!!mode||!rows.some(r=>r.changed&&!r.pr)} onClick={()=>prepare('create')}>Create all PRs</button>
         <button className="button button--success" disabled={busy||!!mode||!rows.some(r=>r.eligible)} onClick={()=>prepare('merge')}>Merge eligible PRs</button>
+        <button className="button button--success" disabled={busy||!!mode||!rows.some(r=>r.repo==='Portfolio'&&r.eligible)} onClick={()=>prepare('merge','Portfolio')}>Approve &amp; Deploy to Live</button>
         <button className="button button--secondary" disabled={busy||!!mode} onClick={()=>refresh()}>Refresh live status</button>
       </div>
       {mode&&<div className={styles.notice} role="group" aria-label="Confirm publishing action">
