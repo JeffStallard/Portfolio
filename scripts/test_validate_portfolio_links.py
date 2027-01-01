@@ -45,6 +45,23 @@ class LinkValidationTests(unittest.TestCase):
             _, missing = scan(root)
             self.assertTrue(any("sitemap.xml" in entry for entry in missing))
 
+    def test_only_error_page_metadata_is_exempt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root / "index.html").write_text("<h1>Home</h1>", encoding="utf-8")
+            (root / "sitemap.xml").write_text("<urlset/>", encoding="utf-8")
+            (root / "404.html").write_text(
+                '<link rel="canonical" href="' + BASE + '404.html/">'
+                '<link rel="alternate" href="' + BASE + '404.html/">'
+                '<a href="/Portfolio/">Home</a>', encoding="utf-8")
+            urls, missing = scan(root)
+            self.assertEqual(missing, [])
+            self.assertNotIn(BASE + "404.html/", urls)
+            self.assertIsNone(local_target(root, BASE + "404.html/"))
+            (root / "index.html").write_text('<a href="/Portfolio/404.html/">Broken link</a>', encoding="utf-8")
+            _, missing = scan(root)
+            self.assertTrue(any("404.html/" in entry for entry in missing))
+
     def test_missing_directory_index(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)

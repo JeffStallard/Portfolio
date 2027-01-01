@@ -30,13 +30,14 @@ class Links(html.parser.HTMLParser):
         for attribute in ("href", "src", "poster"):
             value = attrs.get(attribute)
             if value and tag != "base":
-                self.references.append((value, self.getpos()[0]))
+                metadata = tag == "link" and attribute == "href" and attrs.get("rel", "").lower() in ("canonical", "alternate")
+                self.references.append((value, self.getpos()[0], metadata))
         srcset = attrs.get("srcset")
         if srcset and not srcset.lstrip().startswith("data:"):
             for entry in srcset.split(","):
                 fields = entry.strip().split()
                 if fields:
-                    self.references.append((fields[0], self.getpos()[0]))
+                    self.references.append((fields[0], self.getpos()[0], False))
 
     handle_startendtag = handle_starttag
 
@@ -69,6 +70,8 @@ def local_target(root, url):
         return None
     target = (root / relative).resolve()
     if not target.is_relative_to(root.resolve()):
+        return None
+    if path.endswith("/") and not target.is_dir():
         return None
     if target.is_dir():
         target = target / "index.html"
@@ -103,9 +106,14 @@ def scan(root):
             urls.add(page_url)
         parser = Links()
         parser.feed(page.read_text(encoding="utf-8"))
-        for value, line in parser.references:
+        for value, line, metadata in parser.references:
             url = clean_url(page_url, value)
             if not url or not own_url(url):
+                continue
+            # Docusaurus gives its intentional 404 fallback canonical/alternate
+            # self-references with a trailing slash. These are not navigation links.
+            if (relative.as_posix() == "404.html" and metadata
+                    and urllib.parse.urlsplit(url).path in (PREFIX + "404.html", PREFIX + "404.html/")):
                 continue
             urls.add(url)
             if local_target(root, url) is None:
