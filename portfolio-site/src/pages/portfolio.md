@@ -11,13 +11,13 @@ Selected examples of customer-facing software documentation and documentation op
 
 <div className="sample-feature">
   <p className="sample-eyebrow">FEATURED PROJECT</p>
-  <h3>Digital Asset Management Repository Explorer</h3>
-  <p>a live repository browser that demonstrates content organization, searchable metadata and supported text content, filtering, document previews, and GitHub-based publishing.</p>
+  <h3>Documentation Engineering Workbench</h3>
+  <p>A working docs-as-code project demonstrating metadata, repository search, document previews, automated QA, and independent publishing. Planned enhancements include single sourcing and documentation reporting dashboards.</p>
   <div className="sample-tags"><span>Information Architecture</span><span>Git</span><span>CI/CD</span><span>REST API</span></div>
   <div className="portfolio-actions">
-    <a className="button button--primary" href="https://jeffstallard.github.io/Digital-Asset-Management/?kind=portfolio" target="_blank" rel="noopener noreferrer">Launch application →</a>
-    <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Digital-Asset-Management" target="_blank" rel="noopener noreferrer">View the source repository</a>
-    <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Digital-Asset-Management/blob/main/Documentation/Pipeline.md" target="_blank" rel="noopener noreferrer">View Publishing Pipeline</a>
+    <a className="button button--primary" href="https://jeffstallard.github.io/Doc-Engineering/?kind=portfolio" target="_blank" rel="noopener noreferrer">Launch application →</a>
+    <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Doc-Engineering" target="_blank" rel="noopener noreferrer">View the source repository</a>
+    <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Doc-Engineering/blob/main/Documentation/Pipeline.md" target="_blank" rel="noopener noreferrer">View Publishing Pipeline</a>
   </div>
 </div>
 

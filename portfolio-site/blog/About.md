@@ -7,4 +7,4 @@ description: An introduction to the topics covered by this professional portfoli
 
 This blog will consist of my thoughts on various thing connected to both Technical Writing and my journey creating a GitHub site.
 
-The [Repository Explorer](https://jeffstallard.github.io/Digital-Asset-Management/) documents the information management project behind this site.
+The [Repository Explorer](https://jeffstallard.github.io/Doc-Engineering/) documents the information management project behind this site.

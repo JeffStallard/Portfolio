@@ -25,7 +25,7 @@ pdfs = [(p.stem, p.relative_to(root).as_posix()) for p in sorted((root / "sample
 resumes = [(p.stem, p.relative_to(root).as_posix()) for p in sorted((root / "resume").glob("*.pdf"))]
 external = [("Portfolio source repository", "https://github.com/JeffStallard/Portfolio"),
             ("Portfolio publishing pipeline", "https://github.com/JeffStallard/Portfolio/blob/main/Documentation/Pipeline.md"),
-            ("Digital Asset Management Explorer", "https://jeffstallard.github.io/Digital-Asset-Management/"),
+            ("Documentation Engineering Explorer", "https://jeffstallard.github.io/Doc-Engineering/"),
             ("Perryville Explorer", "https://jeffstallard.github.io/Perryville/")]
 def url(path):
     return path if path.startswith("https://") else base + quote(path, safe="/")
