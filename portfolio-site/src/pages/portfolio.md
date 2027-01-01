@@ -5,7 +5,7 @@ description: Selected examples of enterprise software documentation and informat
 
 # Portfolio
 
-Selected examples of customer-facing software documentation and documentation operations. The online help systems are team or company publications where applicable; the links identify documentation environments supported during the relevant employment, rather than claiming individual authorship of every page.
+I have gathered examples of customer-facing software documentation that I have written or collaborated on, as well as some featured avocational projects of my own. 
 
 ## Featured Projects
 
@@ -35,10 +35,14 @@ Selected examples of customer-facing software documentation and documentation op
 </div>
 
 ## Online Help
+The online help systems are below are the result of team effort; the links identify documentation environments supported during the relevant employment, rather than claiming individual authorship of every page. 
 
 ### The Lake Companies
 
-Documentation for add-on products in the SyteLine/CloudSuite Industrial ERP ecosystem. Work included procedural content, content organization, and ongoing maintenance.
+Documentation for add-on products in the SyteLine/CloudSuite Industrial ERP ecosystem. Work included procedural content, content organization, and ongoing maintenance. Some of my proudest contributions are:
+
+* Refactoing the code for these to remove sloppy HTML coding and inline styling
+* Adding JavaScript to enable table sorting and top-row freezing, which was necessary for the really large tables.
 
 <div className="sample-grid">
 <article className="sample-card">
@@ -73,6 +77,8 @@ Documentation for add-on products in the SyteLine/CloudSuite Industrial ERP ecos
 
 ### Infor
 
+With this company, I was one of a handful of writers authoring the SyteLine help. In general, my focus was core manufacturing, and some of the features I worked on included Containers, Mulit-Dimensional Inventory, and Advanced Planning & Scheduling.
+
 <article className="sample-card">
   <div className="sample-body">
     <h3>SyteLine / CloudSuite Industrial 2026 online help</h3>
@@ -89,7 +95,7 @@ Documentation for add-on products in the SyteLine/CloudSuite Industrial ERP ecos
   <a href="https://jeffstallard.github.io/Portfolio/samples/DT2026%20Installation%20Manual.pdf" className="sample-preview"><img src="https://jeffstallard.github.io/Portfolio/samples/DT2026%20Installation%20Manual.png" alt="Doc-Trak 2026 Installation Manual (PDF) document preview" loading="lazy" /></a>
   <div className="sample-body">
     <h3>Doc-Trak 2026 Installation Manual (PDF)</h3>
-    <p>software installation documentation.</p>
+    <p>When I joined Lake, this document was ~220 pages of bloat. I wasn't asked to re-write it, but while I was attempting to update it for the 2025 release, it was painfully difficult, so I took it upon myself to re-write the entire thing. I worked with the lead installer to perfect the general process flow and work the the granular steps. When he signed off on the document, it had gone from 220 pages to just 84.</p>
     <div className="sample-tags"><span>Technical Writing</span><span>Installation Procedures</span></div>
     <a className="button button--outline button--primary" href="https://jeffstallard.github.io/Portfolio/samples/DT2026%20Installation%20Manual.pdf">View PDF →</a>
   </div>
@@ -98,7 +104,7 @@ Documentation for add-on products in the SyteLine/CloudSuite Industrial ERP ecos
   <a href="https://jeffstallard.github.io/Portfolio/samples/ST2026-ReleaseNotes-LA%20SP01.pdf" className="sample-preview"><img src="https://jeffstallard.github.io/Portfolio/samples/ST2026-ReleaseNotes-LA%20SP01.png" alt="Shop-Trak 2026 Release Notes (PDF) document preview" loading="lazy" /></a>
   <div className="sample-body">
     <h3>Shop-Trak 2026 Release Notes (PDF)</h3>
-    <p>software release documentation demonstrating the methodology developed over several decades managing release notes for multiple products.</p>
+    <p>This document is a sample of the release communications that I had been producing for decades, first with Infor and then with Lake. Over that time, I developed a method for writing them: state very briefly what the problem is (for bugs) or what the feature is about (for enhancements), then produce no more than two sentences describing how the system works now. Nothing more, nothing less. It sounds easy, but it can be difficult. With Lake, I was able to use AI to semi-autonomously create them. To retain human oversight, I curated the story details and fed them to Claude, then I inspected, and edited where necessary, each output before allowing it to move to the next. I could have saved more time just having it do everything, but that didn't seem prudent.</p>
     <div className="sample-tags"><span>Release Notes</span><span>Technical Editing</span></div>
     <a className="button button--outline button--primary" href="https://jeffstallard.github.io/Portfolio/samples/ST2026-ReleaseNotes-LA%20SP01.pdf">View PDF →</a>
   </div>
@@ -111,7 +117,7 @@ Documentation for add-on products in the SyteLine/CloudSuite Industrial ERP ecos
   <a href="https://jeffstallard.github.io/Portfolio/samples/DT%201%20to%203%20Customer%20Value%20Briefings.pdf" className="sample-preview"><img src="https://jeffstallard.github.io/Portfolio/samples/DT%201%20to%203%20Customer%20Value%20Briefings.png" alt="Sample cards (PDF) document preview" loading="lazy" /></a>
   <div className="sample-body">
     <h3>Sample cards (PDF)</h3>
-    <p>I was tasked by the CEO with leading a project, with stakeholders from Marketing, Sales, and Product Ownership, whose objective was to capture information about general business pain points and then analyze how our products could help solve them. We then packaged the findings by product and made them available for customer-facing roles to use in the creation of sales presentations, demos, marketing collateral, etc.</p>
+    <p>The CEO of Lake asked me to lead a project, with stakeholders from Marketing, Sales, and Product Ownership, whose objective was to capture information about general business pain points and then analyze how our products could help solve them. We then packaged the findings by product and made them available for customer-facing roles to use in the creation of sales presentations, demos, marketing collateral, etc. With this sample, I present a small handful of these cards, with sensitive company information redacted, to demonstrate the simple, standardized format that we were shooting for.</p>
     <div className="sample-tags"><span>Cross-functional Leadership</span><span>Marketing Research</span></div>
     <a className="button button--outline button--primary" href="https://jeffstallard.github.io/Portfolio/samples/DT%201%20to%203%20Customer%20Value%20Briefings.pdf">View PDF →</a>
   </div>
