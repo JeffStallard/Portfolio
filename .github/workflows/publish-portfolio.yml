@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
+      - name: Test QA review service
+        run: node --test qa-review-backend/worker.test.mjs
       - name: Test link validation
         run: python3 -m unittest discover -s scripts -p 'test_validate_portfolio_links.py'
       - name: Install dependencies

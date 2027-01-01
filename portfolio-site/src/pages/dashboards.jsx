@@ -2,6 +2,8 @@ import React, {useEffect, useState} from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import styles from './dashboards.module.css';
+import QaReviewModal, {reviewTarget} from '../components/QaReviewModal';
+import {QA_BACKEND} from '../components/qaReviewConfig';
 
 const FEED = 'https://raw.githubusercontent.com/JeffStallard/Doc-Engineering/reporting-data/metrics.json';
 const format = n => n == null ? '—' : typeof n === 'string' ? n : new Intl.NumberFormat('en-US').format(n);
@@ -48,6 +50,34 @@ export default function Dashboards() {
   const [error, setError] = useState('');
   const [selected, setSelected] = useState('all');
   const [reload, setReload] = useState(0);
+  const [review, setReview] = useState(null);
+  const [liveQa, setLiveQa] = useState({});
+  const [session, setSession] = useState('');
+  const [authRepo, setAuthRepo] = useState('');
+  const [authError, setAuthError] = useState('');
+  const updateQa = (name, pending) => setLiveQa(previous => ({...previous, [name]: pending}));
+  const isPending = repo => liveQa[repo.name] ?? repo.qa?.review_pending;
+  useEffect(() => {
+    if (!QA_BACKEND) return;
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const code = params.get('qa-code');
+    const failure = params.get('qa-error');
+    if (!code && !failure) return;
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    setAuthRepo(params.get('repo') || '');
+    if (failure) {setAuthError('GitHub owner sign-in was not completed.'); return;}
+    fetch(QA_BACKEND + '/session/exchange', {method: 'POST',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({code}), cache: 'no-store'})
+      .then(async response => {if (!response.ok) throw new Error('Unable to complete sign-in. Please try again.'); return response.json();})
+      .then(payload => setSession(payload.session))
+      .catch(err => setAuthError(err.message));
+  }, []);
+  useEffect(() => {
+    if (!data || !authRepo) return;
+    const repo = data.latest.repositories.find(r => r.name === authRepo);
+    if (repo) setReview(reviewTarget(repo));
+    setAuthRepo('');
+  }, [data, authRepo]);
   useEffect(() => {
     const controller = new AbortController();
     setError('');
@@ -78,6 +108,8 @@ export default function Dashboards() {
           <p>Cross-repository project health, quality review, and publishing activity.</p></div>
         <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Doc-Engineering/tree/main/reporting">View reporting source</a>
       </header>
+      {authError && <div role="alert" className={styles.notice}>{authError} <button type="button" onClick={() => setAuthError('')}>Dismiss</button></div>}
+      {session && <div className={styles.qaSession}>Owner signed in for this page session. <button className="button button--secondary button--sm" type="button" onClick={() => setSession('')}>Sign out locally</button></div>}
       {error && <div className={styles.notice} role="alert">Reporting data is temporarily unavailable. {error}. <button className="button button--secondary button--sm" onClick={() => setReload(n => n + 1)}>Retry</button></div>}
       {!data && !error && <p role="status">Loading repository metrics…</p>}
       {data && <>
@@ -94,7 +126,7 @@ export default function Dashboards() {
           <Metric label="Issues closed" value={sum(rows, r => r.issues.closed_last_30_days)} detail="Rolling 30 days" />
           <Metric label="Open pull requests" value={sum(rows, r => r.pull_requests.open)} detail={format(sum(rows, r => r.pull_requests.merged_last_30_days)) + ' merged in 30 days'} />
           <Metric label="Documentation files" value={sum(rows, r => r.documentation_files)} detail="Markdown and MDX on default branches" />
-          <Metric label="QA reviews pending" value={rows.some(r => r.qa) ? sum(rows, r => r.qa?.review_pending ? 1 : 0) : null} detail={rows.some(r => r.qa) ? "Open permanent QA review logs" : "No independent QA review log"} />
+          <Metric label="QA reviews pending" value={rows.some(r => r.qa) ? sum(rows, r => isPending(r) ? 1 : 0) : null} detail={rows.some(r => r.qa) ? "Permanent logs · live where checked" : "No independent QA review log"} />
           <Metric label="Production success" value={completed ? Math.round(succeeded / completed * 100) + '%' : '—'} detail={completed ? succeeded + ' of ' + completed + ' completed runs, 30 days' : 'No completed production runs in 30 days'} />
         </div>
         <section className={styles.panel}>
@@ -108,7 +140,7 @@ export default function Dashboards() {
                 <td>{format(r.issues.median_open_age_days)}</td>
                 <td><a href={r.url + '/pulls'}>{format(r.pull_requests.open)}</a></td>
                 <td>{format(r.documentation_files)}</td>
-                <td>{r.qa ? <a className={r.qa.review_pending ? styles.neutral : styles.good} href={r.qa.review_log_url}>{r.qa.review_pending ? 'Pending' : 'Acknowledged'}</a> : 'N/A'}</td>
+                <td>{reviewTarget(r) ? <button type="button" className={styles.qaStatusButton + ' ' + (isPending(r) ? styles.neutral : styles.good)} onClick={() => setReview(reviewTarget(r))} aria-haspopup="dialog" aria-label={(isPending(r) ? 'Pending' : 'Acknowledged') + ' QA review for ' + r.name}>{isPending(r) ? 'Pending' : 'Acknowledged'}</button> : 'N/A'}</td>
                 <td>{r.publishing ? <Run run={r.publishing.latest_run} /> : 'N/A'}</td>
               </tr>)}</tbody>
             </table>
@@ -129,6 +161,7 @@ export default function Dashboards() {
         </section>
         <footer className={styles.method}><p>Issue counts exclude pull requests and permanent QA review logs. Repository coverage is configured in Doc-Engineering; public aggregate data updates daily. <a href={FEED}>View data (JSON)</a>.</p></footer>
       </>}
+      {review && <QaReviewModal key={review.repository + review.issue} target={review} onClose={() => setReview(null)} onStatus={updateQa} session={session} setSession={setSession} />}
     </main>
   </Layout>;
 }
