@@ -1,0 +1,94 @@
+import React,{useEffect,useState} from 'react';
+import styles from '../pages/dashboards.module.css';
+import {PUBLISH_BACKEND} from './publishingConfig';
+
+const LIVE='https://jeffstallard.github.io';
+const statusText=run=>run?(run.conclusion||run.status||'unknown').replaceAll('_',' '):'—';
+function Run({run}) {return run?.url?<a href={run.url} target="_blank" rel="noopener noreferrer">{statusText(run)}</a>:statusText(run);}
+const planFor=rows=>rows.filter(r=>r.eligible).map(r=>({repo:r.repo,number:r.pr.number,head:r.head,base:r.main}));
+async function call(endpoint,body,session) {
+  const res=await fetch(PUBLISH_BACKEND+endpoint,{method:'POST',cache:'no-store',headers:{
+    'Content-Type':'application/json',...(session?{Authorization:'Bearer '+session}:{})},body:JSON.stringify(body)});
+  const data=await res.json();
+  if(!res.ok) {const err=new Error(data.error||'Publishing request failed.');err.status=res.status;throw err;}
+  return data;
+}
+export default function PublishingControls(){
+  const [live,setLive]=useState(false),[session,setSession]=useState(''),[rows,setRows]=useState([]);
+  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[results,setResults]=useState([]);
+  const [mode,setMode]=useState(''),[confirm,setConfirm]=useState(false),[plan,setPlan]=useState([]);
+  async function refresh(s=session) {
+    setBusy(true);setError('');
+    try{const data=await call('/publishing/status',{},s);setRows(data.rows);}
+    catch(e){setError(e.message);setRows([]);if(e.status===401)setSession('');}
+    finally{setBusy(false);}
+  }
+  useEffect(()=>{
+    const isLive=window.location.origin===LIVE;
+    setLive(isLive);
+    if(!isLive||!PUBLISH_BACKEND)return;
+    const params=new URLSearchParams(window.location.hash.slice(1)),code=params.get('pub-code'),failure=params.get('pub-error');
+    if(!code&&!failure)return;
+    window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search);
+    if(failure){setError('Publishing owner sign-in was not completed.');return;}
+    setBusy(true);
+    call('/session/exchange',{code},'').then(data=>{
+      setSession(data.session);return refresh(data.session);
+    }).catch(e=>{setBusy(false);setError(e.message);});
+  },[]);
+  function prepare(next,onlyRepo){
+    setConfirm(false);setResults([]);setError('');setMode(next);
+    setPlan(next==='merge'?planFor(rows).filter(p=>!onlyRepo||p.repo===onlyRepo):rows.filter(r=>r.changed&&!r.pr).map(r=>({repo:r.repo,head:r.head,base:r.main})));
+  }
+  async function run(){
+    if(!confirm||!mode||!session)return;
+    setBusy(true);setError('');
+    try{
+      const data=await call('/publishing/'+mode,{plan,confirmed:true},session);
+      setResults(data.results||[]);setMode('');setConfirm(false);await refresh();
+    }catch(e){setError(e.message);if(e.status===401)setSession('');setMode('');setConfirm(false);}
+    finally{setBusy(false);}
+  }
+  if(!live||!PUBLISH_BACKEND)return null;
+  return <section className={styles.panel} aria-label="Publishing controls">
+    <div className={styles.publishHeading}><h2>Publishing controls</h2>
+      {session?<button type="button" className="button button--secondary button--sm" disabled={busy} onClick={()=>{setSession('');setRows([]);setMode('');setResults([]);}}>Sign out of publishing</button>:
+      <a className="button button--outline button--primary" href={PUBLISH_BACKEND+'/login'}>Owner publishing sign-in</a>}
+    </div>
+    {!session&&<p className={styles.detail}>Only the authenticated repository owner can create or merge pull requests.</p>}
+    {busy&&<p role="status">Checking GitHub or applying your confirmed action…</p>}
+    {error&&<p role="alert" className={styles.notice}>{error}</p>}
+    {session&&<>
+      <div className={styles.tableWrap}>
+        <table><thead><tr><th>Repository</th><th>Pull request</th><th>QA</th><th>Build</th><th>Preview</th><th>Production</th><th>Merge readiness</th></tr></thead>
+          <tbody>{rows.map(r=><tr key={r.repo}>
+            <th scope="row"><a href={'https://github.com/JeffStallard/'+r.repo}>{r.repo}</a></th>
+            <td>{r.pr?<a href={r.pr.url} target="_blank" rel="noopener noreferrer">#{r.pr.number}</a>:r.changed?'Changes pending':'No changes'}</td>
+            <td><Run run={r.qa}/></td><td><Run run={r.build}/></td>
+            <td>{r.preview&&statusText(r.preview)==='success'?<a href={r.preview.url} target="_blank" rel="noopener noreferrer">Review test site</a>:statusText(r.preview)}</td>
+            <td><Run run={r.production}/></td>
+            <td className={r.eligible?styles.good:r.blocked?styles.neutral:undefined}>{r.eligible?'Eligible':r.blocked||'—'}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <div className={styles.publishActions}>
+        <button className="button button--primary" disabled={busy||!!mode||!rows.some(r=>r.changed&&!r.pr)} onClick={()=>prepare('create')}>Create all PRs</button>
+        <button className="button button--success" disabled={busy||!!mode||!rows.some(r=>r.eligible)} onClick={()=>prepare('merge')}>Merge eligible PRs</button>
+        <button className="button button--success" disabled={busy||!!mode||!rows.some(r=>r.repo==='Portfolio'&&r.eligible)} onClick={()=>prepare('merge','Portfolio')}>Approve &amp; Deploy to Live</button>
+        <button className="button button--secondary" disabled={busy||!!mode} onClick={()=>refresh()}>Refresh live status</button>
+      </div>
+      {mode&&<div className={styles.notice} role="group" aria-label="Confirm publishing action">
+        <h3>{mode==='create'?'Create these content → main PRs?':'Confirm the reviewed pull requests'}</h3>
+        <ul>{plan.map(p=><li key={p.repo}>{p.repo}{p.number?' #'+p.number+' · '+p.head.slice(0,7):''}</li>)}</ul>
+        <label className={styles.qaConfirm}><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>
+          {mode==='merge'?'I have reviewed the changes, available previews and QA results. Merge only these PRs.':'I want to open the listed PRs.'}</label>
+        <div className={styles.publishActions}>
+          <button className="button button--primary" disabled={!confirm||busy} onClick={run}>{mode==='merge'?'Confirm merge':'Confirm PR creation'}</button>
+          <button className="button button--secondary" disabled={busy} onClick={()=>{setMode('');setConfirm(false);}}>Cancel</button>
+        </div>
+      </div>}
+      {results.length>0&&<div role="status" className={styles.notice}><h3>Results</h3><ul>{results.map(r=><li key={r.repo}>{r.repo}: {r.url?<a href={r.url}>{r.result}</a>:r.result}</li>)}</ul></div>}
+      <p className={styles.detail}>Shared pipeline changes are handled first. Portfolio waits for the current project deployments. GitHub remains the final authority for branch protection. QA findings can be advisory.</p>
+    </>}
+  </section>;
+}

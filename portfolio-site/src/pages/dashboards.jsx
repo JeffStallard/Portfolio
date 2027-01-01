@@ -4,6 +4,7 @@ import Link from '@docusaurus/Link';
 import styles from './dashboards.module.css';
 import QaReviewModal, {reviewTarget} from '../components/QaReviewModal';
 import {QA_BACKEND} from '../components/qaReviewConfig';
+import PublishingControls from '../components/PublishingControls';
 
 const FEED = 'https://raw.githubusercontent.com/JeffStallard/Doc-Engineering/reporting-data/metrics.json';
 const format = n => n == null ? '—' : typeof n === 'string' ? n : new Intl.NumberFormat('en-US').format(n);
@@ -58,7 +59,7 @@ export default function Dashboards() {
   const updateQa = (name, pending) => setLiveQa(previous => ({...previous, [name]: pending}));
   const isPending = repo => liveQa[repo.name] ?? repo.qa?.review_pending;
   useEffect(() => {
-    if (!QA_BACKEND) return;
+    if (!QA_BACKEND || window.location.origin !== 'https://jeffstallard.github.io') return;
     const params = new URLSearchParams(window.location.hash.slice(1));
     const code = params.get('qa-code');
     const failure = params.get('qa-error');
@@ -110,6 +111,7 @@ export default function Dashboards() {
       </header>
       {authError && <div role="alert" className={styles.notice}>{authError} <button type="button" onClick={() => setAuthError('')}>Dismiss</button></div>}
       {session && <div className={styles.qaSession}>Owner signed in for this page session. <button className="button button--secondary button--sm" type="button" onClick={() => setSession('')}>Sign out locally</button></div>}
+      <PublishingControls />
       {error && <div className={styles.notice} role="alert">Reporting data is temporarily unavailable. {error}. <button className="button button--secondary button--sm" onClick={() => setReload(n => n + 1)}>Retry</button></div>}
       {!data && !error && <p role="status">Loading repository metrics…</p>}
       {data && <>

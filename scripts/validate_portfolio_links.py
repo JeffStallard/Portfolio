@@ -13,7 +13,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-BASE = "https://jeffstallard.github.io/Portfolio/"
+BASE = os.environ.get("PORTFOLIO_LINK_BASE", "https://jeffstallard.github.io/Portfolio/")
 BASE_PARTS = urllib.parse.urlsplit(BASE)
 PREFIX = BASE_PARTS.path
 

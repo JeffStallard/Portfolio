@@ -45,7 +45,7 @@ export default function QaReviewModal({target, onClose, onStatus, session, setSe
   const [confirm, setConfirm] = useState(false);
   const [reload, setReload] = useState(0);
   const [message, setMessage] = useState('');
-  const supported = QA_BACKEND && Object.prototype.hasOwnProperty.call(writable, target.repository) &&
+  const supported = typeof window !== 'undefined' && window.location.origin === 'https://jeffstallard.github.io' && QA_BACKEND && Object.prototype.hasOwnProperty.call(writable, target.repository) &&
     writable[target.repository] === target.issue;
   const status = result?.issue.state === 'open' ? 'Pending' : 'Acknowledged';
 
