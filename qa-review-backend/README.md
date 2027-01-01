@@ -16,4 +16,12 @@ The OAuth callback checks a short-lived one-time state and same-site secure Http
 
 ## Test safely
 
-Run node --test qa-review-backend/worker.test.mjs using Node 24 from the repo root. Tests use an in-memory SQLite database and a mock GitHub API. They never modify real issues. Initial configuration leaves QA_BACKEND empty until the hosted service is provisioned; public modal reads remain available.
+Run node --test qa-review-backend/worker.test.mjs using Node 24 from the repo root. Tests use an in-memory SQLite database and a mock GitHub API. They never modify real issues. Public modal reads remain available independently of the hosted service.
+
+## Production deployment
+
+- Worker: `portfolio-qa-review` at https://portfolio-qa-review.jmstallard.workers.dev (health: `/health`).
+- D1 database: `portfolio-qa-sessions`, bound as `DB`.
+- Private GitHub App: Stallard Portfolio QA Review, installed only on Portfolio, Doc-Engineering and Perryville, with Issues read/write and Metadata read.
+- OAuth and session-encryption secrets are encrypted Cloudflare production secrets, not committed to GitHub. Webhooks and Worker invocation logs/traces are disabled.
+- Portfolio's Docusaurus deployment uses the public Worker URL in `qaReviewConfig.js`. Worker code and schema changes must be deployed separately in Cloudflare; merging a Portfolio PR does not deploy the Worker.
