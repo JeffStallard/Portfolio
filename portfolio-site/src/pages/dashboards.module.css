@@ -6,7 +6,7 @@
 .toolbar label {font-weight:600;}
 .toolbar select {padding:.55rem; border:1px solid var(--portfolio-border); border-radius:4px; font:inherit; color:var(--ifm-font-color-base); background:var(--ifm-background-color);}
 .updated {margin-left:auto; font-size:.88rem; color:var(--ifm-color-emphasis-700);}
-.metrics {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:.8rem; margin-bottom:1.5rem;}
+.metrics {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; margin-bottom:1.5rem;}
 .metric,.panel {border:1px solid var(--portfolio-border); border-radius:8px; padding:1.15rem; background:var(--ifm-background-color);}
 .metricLabel {font-weight:600; color:var(--ifm-color-emphasis-700);}
 .metricValue {font-size:2.25rem; font-weight:700; line-height:1.3; color:var(--ifm-color-primary); font-variant-numeric:tabular-nums;}
@@ -27,4 +27,6 @@
 .bar {height:100%; background:var(--ifm-color-primary); border-radius:6px;}
 .notice {padding:1rem; border:1px solid var(--portfolio-border); border-radius:8px; margin-bottom:1rem;}
 .method {font-size:.86rem; color:var(--ifm-color-emphasis-700);}
+@media (max-width:760px) {.metrics {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (max-width:420px) {.metrics {grid-template-columns:1fr;}}
 @media (max-width:600px) {.updated {margin-left:0; width:100%;} .chartRow {grid-template-columns:6rem minmax(0,1fr) 2rem; gap:.5rem;}}
