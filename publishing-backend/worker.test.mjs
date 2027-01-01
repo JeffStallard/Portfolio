@@ -142,3 +142,19 @@ test('OAuth verifies owner and creates a single-use exchange without storing pla
   assert.equal(exchange.status,200);
   assert.equal((await worker.fetch(request('/session/exchange',{code:marker}),env)).status,401);
 });
+
+test('OAuth exchange failure communicates a fixed provider error without leaking raw provider output',async t=>{
+  const env=environment();
+  const start=await worker.fetch(new Request(backend+'/login'),env);
+  const state=new URL(start.headers.get('location')).searchParams.get('state');
+  const cookie=start.headers.get('set-cookie').split(';')[0];
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.equal(url,'https://github.com/login/oauth/access_token');
+    return Response.json({error:'bad_verification_code',error_description:'sensitive detail must not be returned'});
+  });
+  const callback=await worker.fetch(new Request(backend+'/oauth/callback?state='+state+'&code=mock-code',{headers:{cookie}}),env);
+  assert.equal(callback.status,302);
+  assert.equal(new URLSearchParams(new URL(callback.headers.get('location')).hash.slice(1)).get('pub-error'),'sign-in-exchange-bad_verification_code');
+  assert.ok(!callback.headers.get('location').includes('sensitive'));
+  assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n,0);
+});

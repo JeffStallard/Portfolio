@@ -81,9 +81,14 @@ async function callback(request, env, url) {
       Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
       body:new URLSearchParams({client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,
         code,redirect_uri:callbackURL(env),code_verifier:stored.verifier})});
-    if (!result.ok) throw new Error('OAuth exchange rejected');
+    if (!result.ok) {failure='exchange-http-'+result.status;throw new Error('OAuth exchange rejected');}
+    failure='exchange-response';
     const token=await result.json();
-    if (typeof token.access_token !== 'string' || token.error) throw new Error('No access token');
+    if (typeof token.access_token !== 'string' || token.error) {
+      const known=['bad_verification_code','incorrect_client_credentials','redirect_uri_mismatch','unverified_user_email','bad_code_verifier','unsupported_grant_type','access_denied','rate_limit_exceeded'];
+      failure='exchange-'+(known.includes(token.error)?token.error:'rejected');
+      throw new Error('No access token');
+    }
     failure='identity';
     const user=await github('/user',token.access_token);
     if (user.id !== OWNER_ID || user.login.toLowerCase() !== OWNER.toLowerCase()) throw new Error('Not owner');
