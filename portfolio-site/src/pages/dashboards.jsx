@@ -94,7 +94,7 @@ export default function Dashboards() {
           <Metric label="Issues closed" value={sum(rows, r => r.issues.closed_last_30_days)} detail="Rolling 30 days" />
           <Metric label="Open pull requests" value={sum(rows, r => r.pull_requests.open)} detail={format(sum(rows, r => r.pull_requests.merged_last_30_days)) + ' merged in 30 days'} />
           <Metric label="Documentation files" value={sum(rows, r => r.documentation_files)} detail="Markdown and MDX on default branches" />
-          <Metric label="QA reviews pending" value={sum(rows, r => r.qa?.review_pending ? 1 : 0)} detail="Open permanent QA review logs" />
+          <Metric label="QA reviews pending" value={rows.some(r => r.qa) ? sum(rows, r => r.qa?.review_pending ? 1 : 0) : null} detail={rows.some(r => r.qa) ? "Open permanent QA review logs" : "No independent QA review log"} />
           <Metric label="Production success" value={completed ? Math.round(succeeded / completed * 100) + '%' : '—'} detail={completed ? succeeded + ' of ' + completed + ' completed runs, 30 days' : 'No completed production runs in 30 days'} />
         </div>
         <section className={styles.panel}>
