@@ -1,6 +1,6 @@
 # Portfolio publishing pipeline
 
-The Portfolio repository owns the public-facing portfolio website and blog, not the featured projects themselves. It follows the [shared documentation lifecycle and governance](https://github.com/JeffStallard/Documentation-Pipeline/blob/c68525694a14ed3f816f7d90d39385ee4cd829f6/Documentation/Lifecycle.md); the common QA workflow is pinned to the same immutable version used by Digital Asset Management and Perryville.
+The Portfolio repository owns the public-facing portfolio website and blog, not the featured projects themselves. It follows the [shared documentation lifecycle and governance](https://github.com/JeffStallard/Documentation-Pipeline/blob/c68525694a14ed3f816f7d90d39385ee4cd829f6/Documentation/Lifecycle.md); the common QA workflow is pinned to the same immutable version used by Documentation Engineering and Perryville.
 
 ## Project updates and publication
 
@@ -23,6 +23,6 @@ The Portfolio repository owns the public-facing portfolio website and blog, not 
 
 Each repository retains its own branches, history, configurations, advisory QA log and publishing workflow. Portfolio QA runs on `content` pushes, pull requests targeting `main`, and manual dispatch. QA artifacts are retained for 30 days; reports persist in the permanent review issue. Advisory findings require human review and do not replace the production build.
 
-Prior to migration, the existing portfolio source and QA history were part of Digital Asset Management. Its [historical QA log](https://github.com/JeffStallard/Digital-Asset-Management/issues/97) is preserved. Do not edit legacy compatibility copies in DAM as website source.
+Prior to migration, the existing portfolio source and QA history were part of Digital Asset Management, now Doc-Engineering. Its [historical QA log](https://github.com/JeffStallard/Doc-Engineering/issues/97) is preserved. Do not edit legacy compatibility copies in Documentation Engineering as website source.
 
 Never publish confidential or unapproved material. Both branches of a public repository are publicly readable. Keep `content` permanent and protect `main` with pull-request/build requirements as appropriate.

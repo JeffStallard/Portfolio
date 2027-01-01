@@ -36,7 +36,7 @@ const config = {
         {to: '/portfolio/', label: 'Portfolio', position: 'left'},
         {to: '/blog/', label: 'Blog', position: 'left'},
         {type: 'dropdown', label: 'Repository Explorers', position: 'right', items: [
-          {href: 'https://jeffstallard.github.io/Digital-Asset-Management/', label: 'Digital Asset Management'},
+          {href: 'https://jeffstallard.github.io/Doc-Engineering/', label: 'Documentation Engineering'},
           {href: 'https://jeffstallard.github.io/Perryville/', label: 'Perryville'},
         ]},
       ],
@@ -50,7 +50,7 @@ const config = {
           {label: 'Portfolio', to: '/portfolio/'}, {label: 'Blog', to: '/blog/'}, {label: 'Site Map', href: 'https://jeffstallard.github.io/Portfolio/site-map.html'},
         ]},
         {title: 'Project', items: [
-          {label: 'Digital Asset Management Explorer', href: 'https://jeffstallard.github.io/Digital-Asset-Management/'},
+          {label: 'Documentation Engineering Explorer', href: 'https://jeffstallard.github.io/Doc-Engineering/'},
           {label: 'Perryville Explorer', href: 'https://jeffstallard.github.io/Perryville/'},
           {label: 'Portfolio source on GitHub', href: 'https://github.com/JeffStallard/Portfolio'},
         ]},

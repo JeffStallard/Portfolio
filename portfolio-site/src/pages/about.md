@@ -19,6 +19,6 @@ I also enjoy tinkering in my workshop, playing flight simulators, and playing wi
 
 ## About this project
 
-This site is published from the [Portfolio repository](https://github.com/JeffStallard/Portfolio). Digital Asset Management and Perryville are independent featured projects. It demonstrates a practical approach to organizing, publishing, and maintaining professional content using Markdown, Git, GitHub Pages, and Docusaurus.
+This site is published from the [Portfolio repository](https://github.com/JeffStallard/Portfolio). Documentation Engineering and Perryville are independent featured projects. It demonstrates a practical approach to organizing, publishing, and maintaining professional content using Markdown, Git, GitHub Pages, and Docusaurus.
 
-The [Repository Explorer](https://jeffstallard.github.io/Digital-Asset-Management/) provides a separate interface for browsing the project tasks and files.
+The [Repository Explorer](https://jeffstallard.github.io/Doc-Engineering/) provides a separate interface for browsing the project tasks and files.
