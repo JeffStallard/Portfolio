@@ -16,6 +16,10 @@ The Portfolio repository owns the public-facing portfolio website and blog, not 
 5. Merge to `main` through a standard merge commit. GitHub Actions builds Docusaurus, stages writing samples and resume, generates PDF thumbnails, creates HTML and XML site maps, and deploys to GitHub Pages.
 6. Verify navigation, blog posts, project links, PDFs, thumbnails, and the site maps at [the published portfolio](https://jeffstallard.github.io/Portfolio/). Record issues and correct them on `content`.
 
+## Reporting dashboards
+
+Doc-Engineering collects public cross-repository metrics and publishes daily JSON snapshots to its dedicated `reporting-data` branch. Portfolio owns the dashboard interface, which retrieves that JSON when opened. Changes to dashboard presentation follow the normal Portfolio pull request and Docusaurus build/deploy process; refreshing reporting data does not redeploy the Portfolio website. The [reporting implementation](https://github.com/JeffStallard/Doc-Engineering/tree/main/reporting) defines the metrics and repository coverage.
+
 ## Governance
 
 * Each repository retains its own branches, history, configurations, advisory QA log and publishing workflow. Portfolio QA runs on `content` pushes, pull requests targeting `main`, and manual dispatch. QA artifacts are retained for 30 days; reports persist in the permanent review issue. Advisory findings require human review and do not replace the production build.
