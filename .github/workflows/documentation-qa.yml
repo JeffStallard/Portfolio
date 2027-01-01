@@ -16,6 +16,6 @@ jobs:
     uses: JeffStallard/Documentation-Pipeline/.github/workflows/documentation-qa.yml@c68525694a14ed3f816f7d90d39385ee4cd829f6
     with:
       source-dirs: '["portfolio-site/src/pages","portfolio-site/blog","Documentation"]'
-      lychee-args: '--no-progress --scheme https --scheme http --max-retries 2 --timeout 20 "portfolio-site/src/pages/**/*.md" "portfolio-site/blog/**/*.md" "Documentation/**/*.md"'
+      lychee-args: '--no-progress --scheme https --scheme http --max-retries 2 --timeout 20 --base-url "https://jeffstallard.github.io/Portfolio/" --exclude "^https?://jeffstallard\.github\.io/Portfolio([/?#]|$)" "portfolio-site/src/pages/**/*.md" "portfolio-site/blog/**/*.md" "Documentation/**/*.md"'
       qa-issue: '1'
       topic-visual-check: false

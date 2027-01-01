@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
+      - name: Test link validation
+        run: python3 -m unittest discover -s scripts -p 'test_validate_portfolio_links.py'
       - name: Install dependencies
         working-directory: portfolio-site
         run: |
@@ -47,6 +49,15 @@ jobs:
           test -f "_site/resume/Jeffrey M Stallard Resume.pdf"
       - name: Generate site maps
         run: python3 scripts/generate-sitemaps.py _site
+      - name: Validate internal links before deployment
+        run: python3 scripts/validate_portfolio_links.py pre --site _site --manifest portfolio-link-manifest.json
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: portfolio-link-manifest
+          path: portfolio-link-manifest.json
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
@@ -66,3 +77,15 @@ jobs:
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+  post-deployment-links:
+    if: github.ref == 'refs/heads/main'
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: portfolio-link-manifest
+      - name: Verify live Portfolio links after deployment
+        run: python3 scripts/validate_portfolio_links.py post --manifest portfolio-link-manifest.json
