@@ -82,6 +82,10 @@ export default function PublishingControls(){
     finally{setBusy(false);}
   }
   if(!live||!PUBLISH_BACKEND)return null;
+  const message=error||(!session&&remaining>0
+    ?'GitHub is temporarily limiting publishing owner sign-ins. Wait until the countdown finishes, then try signing in once. The live portfolio is unaffected.'
+    :busy?'Checking GitHub or applying your confirmed action…'
+    :session?'Ready.':'Awaiting owner sign-in.');
   return <section className={styles.panel} aria-label="Publishing controls">
     <div className={styles.publishHeading}><h2>Publishing controls</h2>
       {session?<button type="button" className="button button--secondary button--sm" disabled={busy} onClick={()=>{setSession('');setRows([]);setMode('');setResults([]);}}>Sign out of publishing</button>:
@@ -89,9 +93,6 @@ export default function PublishingControls(){
       <a className="button button--outline button--primary" href={PUBLISH_BACKEND+'/login'}>Owner publishing sign-in</a>}
     </div>
     {!session&&<p className={styles.detail}>Only the authenticated repository owner can create or merge pull requests.</p>}
-    {!session&&remaining>0&&<p role="status" className={styles.notice}>GitHub is temporarily limiting publishing owner sign-ins. Wait until the countdown finishes, then try signing in once. The live portfolio is unaffected.</p>}
-    {busy&&<p role="status">Checking GitHub or applying your confirmed action…</p>}
-    {error&&<p role="alert" className={styles.notice}>{error}</p>}
     {session&&<>
       <div className={styles.tableWrap}>
         <table><thead><tr><th>Repository</th><th>Pull request</th><th>QA</th><th>Build</th><th>Preview</th><th>Production</th><th>Merge readiness</th></tr></thead>
@@ -121,6 +122,14 @@ export default function PublishingControls(){
           <button className="button button--secondary" disabled={busy} onClick={()=>{setMode('');setConfirm(false);}}>Cancel</button>
         </div>
       </div>}
+    </>}
+    <div className={styles.publishStatus}>
+      <h3>Status</h3>
+      <div className={styles.publishStatusText} role="status" aria-label="Publishing status" aria-live="polite" aria-atomic="true" tabIndex={0}>
+        <p className={error?styles.bad:undefined}>{error?'Error: ':''}{message}</p>
+      </div>
+    </div>
+    {session&&<>
       {results.length>0&&<div role="status" className={styles.notice}><h3>Results</h3><ul>{results.map(r=><li key={r.repo}>{r.repo}: {r.url?<a href={r.url}>{r.result}</a>:r.result}</li>)}</ul></div>}
       <p className={styles.detail}>Shared pipeline changes are handled first. Portfolio waits for the current project deployments. GitHub remains the final authority for branch protection. QA findings can be advisory.</p>
     </>}
