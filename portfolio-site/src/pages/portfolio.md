@@ -34,6 +34,16 @@ I have gathered examples of customer-facing software documentation that I have w
   </div>
 </div>
 
+<div className="sample-feature">
+  <p className="sample-eyebrow">IN DEVELOPMENT</p>
+  <h3>SC — Star Citizen Telemetry</h3>
+  <p>Developing a two-tablet companion application for Star Citizen: a read-only player-status dashboard and an interactive control tablet for flight and FPS actions. The project emphasizes clear information hierarchy, telemetry-first behavior, and a secure local-network design.</p>
+  <div className="sample-tags"><span>Android</span><span>Telemetry</span><span>Information Architecture</span><span>GitHub</span></div>
+  <div className="portfolio-actions">
+    <a className="button button--outline button--primary" href="https://github.com/JeffStallard/SC" target="_blank" rel="noopener noreferrer">View the source repository</a>
+  </div>
+</div>
+
 ## Online Help
 The online help systems are below are the result of team effort; the links identify documentation environments supported during the relevant employment, rather than claiming individual authorship of every page. 
 
