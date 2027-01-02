@@ -1,8 +1,10 @@
-import React,{useEffect,useState} from 'react';
+import React,{useCallback,useEffect,useState} from 'react';
 import styles from '../pages/dashboards.module.css';
 import {PUBLISH_BACKEND} from './publishingConfig';
 
 const LIVE='https://jeffstallard.github.io';
+const LIVE_REFRESH_MS=90_000;
+const FAILED_REFRESH_MS=5*60_000;
 const COOLDOWN_KEY='portfolio-publishing-retry-at';
 const RATE_LIMIT_ERRORS=new Set(['sign-in-rate-limited','sign-in-exchange-http-429','sign-in-exchange-rate_limit_exceeded']);
 function storedCooldown(){
@@ -24,6 +26,7 @@ async function call(endpoint,body,session) {
 export default function PublishingControls(){
   const [live,setLive]=useState(false),[session,setSession]=useState(''),[rows,setRows]=useState([]);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[results,setResults]=useState([]);
+  const [statusReady,setStatusReady]=useState(false),[lastChecked,setLastChecked]=useState(0);
   const [mode,setMode]=useState(''),[confirm,setConfirm]=useState(false),[plan,setPlan]=useState([]);
   const [retryAt,setRetryAt]=useState(0),[now,setNow]=useState(0);
   const remaining=Math.max(0,Math.ceil((retryAt-now)/1000));
@@ -38,12 +41,25 @@ export default function PublishingControls(){
     const timer=window.setInterval(tick,1000);
     return()=>window.clearInterval(timer);
   },[retryAt]);
-  async function refresh(s=session) {
+  const refresh=useCallback(async(s=session)=>{
+    if(!s)return;
     setBusy(true);setError('');
-    try{const data=await call('/publishing/status',{},s);setRows(data.rows);}
-    catch(e){setError(e.message);setRows([]);if(e.status===401)setSession('');}
-    finally{setBusy(false);}
-  }
+    try{
+      const data=await call('/publishing/status',{},s);
+      setRows(data.rows);setStatusReady(true);setLastChecked(Date.now());
+    }catch(e){
+      setError(e.message);setStatusReady(false);
+      if(e.status===401){setSession('');setRows([]);setLastChecked(0);}
+    }finally{setBusy(false);}
+  },[session]);
+  useEffect(()=>{
+    if(!session||busy||mode)return;
+    // Do not poll while a confirmation is open, another request is running, or the tab is hidden.
+    const timer=window.setInterval(()=>{
+      if(document.visibilityState==='visible')refresh(session);
+    },statusReady?LIVE_REFRESH_MS:FAILED_REFRESH_MS);
+    return()=>window.clearInterval(timer);
+  },[session,busy,mode,statusReady,refresh]);
   useEffect(()=>{
     const isLive=window.location.origin===LIVE;
     setLive(isLive);
@@ -69,26 +85,35 @@ export default function PublishingControls(){
     }).catch(e=>{setBusy(false);setError(e.message);});
   },[]);
   function prepare(next){
+    if(!statusReady||busy)return;
     setConfirm(false);setResults([]);setError('');setMode(next);
     setPlan(next==='merge'?planFor(rows):rows.filter(r=>r.changed&&!r.pr).map(r=>({repo:r.repo,head:r.head,base:r.main})));
   }
   async function run(){
-    if(!confirm||!mode||!session)return;
+    if(!confirm||!mode||!session||busy||!statusReady)return;
     setBusy(true);setError('');
     try{
       const data=await call('/publishing/'+mode,{plan,confirmed:true},session);
       setResults(data.results||[]);setMode('');setConfirm(false);await refresh();
-    }catch(e){setError(e.message);if(e.status===401)setSession('');setMode('');setConfirm(false);}
+    }catch(e){
+      setError(e.message);setStatusReady(false);
+      if(e.status===401){setSession('');setRows([]);setLastChecked(0);}
+      setMode('');setConfirm(false);
+    }
     finally{setBusy(false);}
   }
   if(!live||!PUBLISH_BACKEND)return null;
-  const message=error||(!session&&remaining>0
-    ?'GitHub is temporarily limiting publishing owner sign-ins. Wait until the countdown finishes, then try signing in once. The live portfolio is unaffected.'
-    :busy?'Checking GitHub or applying your confirmed action…'
-    :session?'Ready.':'Awaiting owner sign-in.');
+  const checked=lastChecked?' Last checked: '+new Date(lastChecked).toLocaleTimeString()+'.':'';
+  const message=error
+    ?error+(session&&!statusReady?' '+(lastChecked?'Showing last checked status. ':'')+'Automatic retry in five minutes. You can also refresh manually.':'')
+    :!session&&remaining>0
+      ?'GitHub is temporarily limiting publishing owner sign-ins. Wait until the countdown finishes, then try signing in once. The live portfolio is unaffected.'
+      :busy?'Checking GitHub or applying your confirmed action…'
+      :session?(mode?'Automatic refresh paused during confirmation.':'Ready. Automatically checks every 90 seconds while visible.')+checked
+      :'Awaiting owner sign-in.';
   return <section className={styles.panel} aria-label="Publishing controls">
     <div className={styles.publishHeading}><h2>Publishing controls</h2>
-      {session?<button type="button" className="button button--secondary button--sm" disabled={busy} onClick={()=>{setSession('');setRows([]);setMode('');setResults([]);}}>Sign out of publishing</button>:
+      {session?<button type="button" className="button button--secondary button--sm" disabled={busy} onClick={()=>{setSession('');setRows([]);setMode('');setResults([]);setStatusReady(false);setLastChecked(0);setError('');}}>Sign out of publishing</button>:
       remaining>0?<button type="button" className="button button--outline button--primary" disabled>Sign in again in {remaining}s</button>:
       <a className="button button--outline button--primary" href={PUBLISH_BACKEND+'/login'}>Owner publishing sign-in</a>}
     </div>
@@ -107,8 +132,8 @@ export default function PublishingControls(){
         </table>
       </div>
       <div className={styles.publishActions}>
-        <button className="button button--primary" disabled={busy||!!mode||!rows.some(r=>r.changed&&!r.pr)} onClick={()=>prepare('create')}>Create all PRs</button>
-        <button className="button button--success" disabled={busy||!!mode||!rows.some(r=>r.eligible)} onClick={()=>prepare('merge')}>Merge PRs and Deploy to Live</button>
+        <button className="button button--primary" disabled={busy||!!mode||!statusReady||!rows.some(r=>r.changed&&!r.pr)} onClick={()=>prepare('create')}>Create all PRs</button>
+        <button className="button button--success" disabled={busy||!!mode||!statusReady||!rows.some(r=>r.eligible)} onClick={()=>prepare('merge')}>Merge PRs and Deploy to Live</button>
         <button className="button button--secondary" disabled={busy||!!mode} onClick={()=>refresh()}>Refresh live status</button>
       </div>
       {mode&&<div className={styles.notice} role="group" aria-label="Confirm publishing action">
@@ -130,7 +155,7 @@ export default function PublishingControls(){
     </div>
     {session&&<>
       {results.length>0&&<div role="status" className={styles.notice}><h3>Results</h3><ul>{results.map(r=><li key={r.repo}>{r.repo}: {r.url?<a href={r.url}>{r.result}</a>:r.result}</li>)}</ul></div>}
-      <p className={styles.detail}>Shared pipeline changes are handled first. Portfolio deploys to Live when its PR is eligible and merged. If project deployments are pending, refresh live status and merge again when eligible. GitHub remains the final authority for branch protection. QA findings can be advisory.</p>
+      <p className={styles.detail}>Shared pipeline changes are handled first. Portfolio deploys to Live when its PR is eligible and merged. If project deployments are pending, wait for the next status refresh and merge again when eligible. GitHub remains the final authority for branch protection. QA findings can be advisory.</p>
     </>}
   </section>;
 }

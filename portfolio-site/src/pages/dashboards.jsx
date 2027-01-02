@@ -7,6 +7,7 @@ import {QA_BACKEND} from '../components/qaReviewConfig';
 import PublishingControls from '../components/PublishingControls';
 
 const FEED = 'https://raw.githubusercontent.com/JeffStallard/Doc-Engineering/reporting-data/metrics.json';
+const FEED_REFRESH_MS = 5 * 60_000;
 const format = n => n == null ? '—' : typeof n === 'string' ? n : new Intl.NumberFormat('en-US').format(n);
 const dateFormat = value => new Date(value).toLocaleString('en-US', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'}) + ' UTC';
 const sum = (rows, selector) => rows.reduce((total, row) => total + selector(row), 0);
@@ -96,23 +97,29 @@ export default function Dashboards() {
       .catch(err => { if (err.name !== 'AbortError') setError(err.message); });
     return () => controller.abort();
   }, [reload]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setReload(n => n + 1);
+    }, FEED_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const rows = data?.latest.repositories.filter(r => selected === 'all' || r.name === selected) || [];
   const stale = data && Date.now() - new Date(data.latest.generated_at).getTime() > 48 * 3600 * 1000;
   const publishing = rows.filter(r => r.publishing);
   const completed = sum(publishing, r => r.publishing.completed_last_30_days);
   const succeeded = sum(publishing, r => r.publishing.successful_last_30_days);
-  return <Layout title="Documentation reporting dashboards" description="Cross-repository documentation operations and publishing metrics.">
+  return <Layout title="Repo Dashboards" description="Cross-repository documentation operations and publishing metrics.">
     <main className={styles.dashboard}>
       <header className={styles.header}>
-        <div><Link to="/portfolio/">← Portfolio</Link><h1>Documentation reporting</h1>
+        <div><Link to="/portfolio/">← Portfolio</Link><h1>Repo Dashboards</h1>
           <p>Cross-repository project health, quality review, and publishing activity.</p></div>
         <a className="button button--outline button--primary" href="https://github.com/JeffStallard/Doc-Engineering/tree/main/reporting">View reporting source</a>
       </header>
       {authError && <div role="alert" className={styles.notice}>{authError} <button type="button" onClick={() => setAuthError('')}>Dismiss</button></div>}
       {session && <div className={styles.qaSession}>Owner signed in for this page session. <button className="button button--secondary button--sm" type="button" onClick={() => setSession('')}>Sign out locally</button></div>}
       <PublishingControls />
-      {error && <div className={styles.notice} role="alert">Reporting data is temporarily unavailable. {error}. <button className="button button--secondary button--sm" onClick={() => setReload(n => n + 1)}>Retry</button></div>}
+      {error && <div className={styles.notice} role="alert">{data ? 'Unable to refresh reporting data; showing the last successful snapshot.' : 'Reporting data is temporarily unavailable.'} {error}. <button className="button button--secondary button--sm" onClick={() => setReload(n => n + 1)}>Retry</button></div>}
       {!data && !error && <p role="status">Loading repository metrics…</p>}
       {data && <>
         <div className={styles.toolbar}>
@@ -161,7 +168,7 @@ export default function Dashboards() {
           </table></div>
           <p className={styles.detail}>QA findings are advisory: a successful QA run does not guarantee zero findings. Production counts include completed main-branch publishing runs; pull-request validation runs are excluded.</p>
         </section>
-        <footer className={styles.method}><p>Issue counts exclude pull requests and permanent QA review logs. Repository coverage is configured in Doc-Engineering; public aggregate data updates daily. <a href={FEED}>View data (JSON)</a>.</p></footer>
+        <footer className={styles.method}><p>Issue counts exclude pull requests and permanent QA review logs. Repository coverage is configured in Doc-Engineering; public aggregate data is collected daily and checked for updates every five minutes while this page is visible. <a href={FEED}>View data (JSON)</a>.</p></footer>
       </>}
       {review && <QaReviewModal key={review.repository + review.issue} target={review} onClose={() => setReview(null)} onStatus={updateQa} session={session} setSession={setSession} />}
     </main>

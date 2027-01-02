@@ -34,7 +34,7 @@ const config = {
         {to: '/about/', label: 'About', position: 'left'},
         {href: 'https://jeffstallard.github.io/Portfolio/resume/Jeffrey%20M%20Stallard%20Resume.pdf', label: 'Resume', position: 'left'},
         {to: '/portfolio/', label: 'Portfolio', position: 'left'},
-        {to: '/dashboards/', label: 'Dashboards', position: 'left'},
+        {to: '/dashboards/', label: 'Repo Dashboards', position: 'left'},
         {to: '/blog/', label: 'Blog', position: 'left'},
         {type: 'dropdown', label: 'Repository Explorers', position: 'right', items: [
           {href: 'https://jeffstallard.github.io/Doc-Engineering/', label: 'Documentation Engineering'},
