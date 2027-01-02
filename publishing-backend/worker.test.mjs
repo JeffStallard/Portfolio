@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import worker, {canonicalPull, dependencies, validPlan} from './worker.mjs';
+import worker, {canonicalPull, dependencies, validPlan, oauthRetryAt} from './worker.mjs';
 
 const origin='https://jeffstallard.github.io', backend='https://qa.example.test';
 const code='a'.repeat(43), sessionKey=btoa(String.fromCharCode(...new Uint8Array(32)));
@@ -157,4 +157,50 @@ test('OAuth exchange failure communicates a fixed provider error without leaking
   assert.equal(new URLSearchParams(new URL(callback.headers.get('location')).hash.slice(1)).get('pub-error'),'sign-in-exchange-bad_verification_code');
   assert.ok(!callback.headers.get('location').includes('sensitive'));
   assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n,0);
+});
+
+test('OAuth cooldown honors Retry-After and rate-limit reset, with a one-minute minimum',()=>{
+  const now=Date.parse('2027-01-02T12:00:00Z');
+  const retry=(headers={})=>oauthRetryAt(new Response(null,{status:429,headers}),now);
+  assert.equal(retry(),now+60_000);
+  assert.equal(retry({'Retry-After':'5'}),now+60_000);
+  assert.equal(retry({'Retry-After':'120'}),now+120_000);
+  assert.equal(retry({'Retry-After':'Sat, 02 Jan 2027 12:03:00 GMT'}),now+180_000);
+  assert.equal(retry({'Retry-After':'invalid'}),now+60_000);
+  assert.equal(retry({'Retry-After':'120','X-RateLimit-Remaining':'0','X-RateLimit-Reset':String((now+240_000)/1000)}),now+240_000);
+});
+
+test('OAuth rate-limit responses return a cooldown without retrying or creating a session',async t=>{
+  for (const providerResponse of [
+    ()=>Response.json({error:'sensitive detail'},{status:429,headers:{'Retry-After':'120'}}),
+    ()=>Response.json({}, {status:403,headers:{'Retry-After':'120'}}),
+    ()=>Response.json({error:'rate_limit_exceeded'}, {headers:{'Retry-After':'120'}})
+  ]) {
+    const env=environment();
+    const start=await worker.fetch(new Request(backend+'/login'),env);
+    const state=new URL(start.headers.get('location')).searchParams.get('state');
+    const cookie=start.headers.get('set-cookie').split(';')[0];
+    let calls=0;
+    const mock=t.mock.method(globalThis,'fetch',async url=>{
+      assert.equal(url,'https://github.com/login/oauth/access_token');
+      calls++;
+      return providerResponse();
+    });
+    try {
+      const before=Date.now();
+      const callback=await worker.fetch(new Request(backend+'/oauth/callback?state='+state+'&code=mock-code',{headers:{cookie}}),env);
+      const after=Date.now();
+      assert.equal(callback.status,302);
+      const location=callback.headers.get('location');
+      const params=new URLSearchParams(new URL(location).hash.slice(1));
+      assert.equal(params.get('pub-error'),'sign-in-rate-limited');
+      assert.ok(!location.includes('sensitive'));
+      assert.ok(Number(params.get('pub-retry-at'))>=before+120_000);
+      assert.ok(Number(params.get('pub-retry-at'))<=after+120_000);
+      assert.equal(calls,1);
+      assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n,0);
+      assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM oauth_states').get().n,0);
+      assert.match(callback.headers.get('set-cookie'),/Max-Age=0/);
+    } finally {mock.mock.restore();}
+  }
 });

@@ -37,10 +37,27 @@ function redirect(url, cookie) {
 }
 function clearCookie() {return COOKIE+'=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax';}
 function callbackURL(env) {return env.BACKEND_ORIGIN + '/oauth/callback';}
-function returnTo(repo, key, value) {
+function returnTo(repo, key, value, retryAt) {
   const params = new URLSearchParams({[key]:value});
-  
+  if (Number.isSafeInteger(retryAt)) params.set('pub-retry-at',String(retryAt));
   return DASHBOARD + '#' + params.toString();
+}
+export function oauthRetryAt(result, now=Date.now()) {
+  let deadline=now+minute;
+  const retry=result.headers.get('Retry-After')?.trim();
+  if (retry) {
+    const value=/^\d+$/.test(retry)?now+Number(retry)*1000:Date.parse(retry);
+    if (Number.isSafeInteger(value)&&value>deadline) deadline=value;
+  }
+  if (result.headers.get('X-RateLimit-Remaining')==='0') {
+    const reset=result.headers.get('X-RateLimit-Reset')?.trim();
+    const value=reset&&/^\d+$/.test(reset)?Number(reset)*1000:NaN;
+    if (Number.isSafeInteger(value)&&value>deadline) deadline=value;
+  }
+  return deadline;
+}
+function rateLimitReturn(repo,result) {
+  return redirect(returnTo(repo,'pub-error','sign-in-rate-limited',oauthRetryAt(result)),clearCookie());
 }
 function validToken(value) {return typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);}
 async function body(request) {
@@ -81,9 +98,14 @@ async function callback(request, env, url) {
       Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
       body:new URLSearchParams({client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,
         code,redirect_uri:callbackURL(env),code_verifier:stored.verifier})});
+    if (result.status===429 || (result.status===403 &&
+      (result.headers.has('Retry-After')||result.headers.get('X-RateLimit-Remaining')==='0'))) {
+      return rateLimitReturn(stored.repo,result);
+    }
     if (!result.ok) {failure='exchange-http-'+result.status;throw new Error('OAuth exchange rejected');}
     failure='exchange-response';
     const token=await result.json();
+    if (token.error==='rate_limit_exceeded') return rateLimitReturn(stored.repo,result);
     if (typeof token.access_token !== 'string' || token.error) {
       const known=['bad_verification_code','incorrect_client_credentials','redirect_uri_mismatch','unverified_user_email','bad_code_verifier','unsupported_grant_type','access_denied','rate_limit_exceeded'];
       failure='exchange-'+(known.includes(token.error)?token.error:'rejected');
