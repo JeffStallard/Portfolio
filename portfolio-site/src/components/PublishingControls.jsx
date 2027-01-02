@@ -68,9 +68,9 @@ export default function PublishingControls(){
       setRetryAt(0);saveCooldown(0);setSession(data.session);return refresh(data.session);
     }).catch(e=>{setBusy(false);setError(e.message);});
   },[]);
-  function prepare(next,onlyRepo){
+  function prepare(next){
     setConfirm(false);setResults([]);setError('');setMode(next);
-    setPlan(next==='merge'?planFor(rows).filter(p=>!onlyRepo||p.repo===onlyRepo):rows.filter(r=>r.changed&&!r.pr).map(r=>({repo:r.repo,head:r.head,base:r.main})));
+    setPlan(next==='merge'?planFor(rows):rows.filter(r=>r.changed&&!r.pr).map(r=>({repo:r.repo,head:r.head,base:r.main})));
   }
   async function run(){
     if(!confirm||!mode||!session)return;
@@ -108,8 +108,7 @@ export default function PublishingControls(){
       </div>
       <div className={styles.publishActions}>
         <button className="button button--primary" disabled={busy||!!mode||!rows.some(r=>r.changed&&!r.pr)} onClick={()=>prepare('create')}>Create all PRs</button>
-        <button className="button button--success" disabled={busy||!!mode||!rows.some(r=>r.eligible)} onClick={()=>prepare('merge')}>Merge eligible PRs</button>
-        <button className="button button--success" disabled={busy||!!mode||!rows.some(r=>r.repo==='Portfolio'&&r.eligible)} onClick={()=>prepare('merge','Portfolio')}>Approve &amp; Deploy to Live</button>
+        <button className="button button--success" disabled={busy||!!mode||!rows.some(r=>r.eligible)} onClick={()=>prepare('merge')}>Merge PRs and Deploy to Live</button>
         <button className="button button--secondary" disabled={busy||!!mode} onClick={()=>refresh()}>Refresh live status</button>
       </div>
       {mode&&<div className={styles.notice} role="group" aria-label="Confirm publishing action">
@@ -131,7 +130,7 @@ export default function PublishingControls(){
     </div>
     {session&&<>
       {results.length>0&&<div role="status" className={styles.notice}><h3>Results</h3><ul>{results.map(r=><li key={r.repo}>{r.repo}: {r.url?<a href={r.url}>{r.result}</a>:r.result}</li>)}</ul></div>}
-      <p className={styles.detail}>Shared pipeline changes are handled first. Portfolio waits for the current project deployments. GitHub remains the final authority for branch protection. QA findings can be advisory.</p>
+      <p className={styles.detail}>Shared pipeline changes are handled first. Portfolio deploys to Live when its PR is eligible and merged. If project deployments are pending, refresh live status and merge again when eligible. GitHub remains the final authority for branch protection. QA findings can be advisory.</p>
     </>}
   </section>;
 }
